@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Never Have I Ever</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600;700;display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #050508;
+            --surface: #0c0c14;
+            --surface-2: #14141f;
+            --accent: #dc0000;
+            --accent-2: #ff1a1a;
+            --accent-glow: rgba(220, 0, 0, 0.4);
+            --text: #d4d4d4;
+            --text-dim: #666;
+            --border: #1a1a2e;
+            --warning: #ff3b00;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            color: var(--text);
+        }
+
+        /* Ambient background */
+        .ambient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .ambient::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 30% 70%, rgba(220, 0, 0, 0.12) 0%, transparent 50%),
+                radial-gradient(circle at 70% 30%, rgba(139, 0, 0, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(10, 10, 20, 0.8) 0%, transparent 70%);
+            animation: ambientShift 15s ease-in-out infinite;
+        }
+
+        @keyframes ambientShift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(-3%, 3%) scale(1.05); }
+            66% { transform: translate(3%, -3%) scale(0.95); }
+        }
+
+        /* Scanline overlay */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.04) 2px,
+                rgba(0, 0, 0, 0.04) 4px
+            );
+        }
+
+        /* Flicker effect */
+        .flicker {
+            animation: flicker 4s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.95; }
+            52% { opacity: 0.7; }
+            54% { opacity: 0.95; }
+            90% { opacity: 1; }
+            92% { opacity: 0.8; }
+            94% { opacity: 1; }
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 40px 20px 15px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .header h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 400;
+            color: var(--text);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .header h1 span {
+            color: var(--accent);
+            text-shadow: 0 0 30px var(--accent-glow), 0 0 60px var(--accent-glow);
+        }
+
+        .header p {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 16px 48px;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 0 40px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-2);
+            box-shadow: 0 0 60px var(--accent-glow);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            font-size: 0.75rem;
+        }
+
+        .btn-danger:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+            box-shadow: 0 0 30px rgba(255, 59, 0, 0.4);
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 50px rgba(255, 59, 0, 0.6);
+        }
+
+        .btn-huge {
+            padding: 20px 50px;
+            font-size: 1rem;
+            border-radius: 6px;
+        }
+
+        /* RULES SCREEN */
+        .rules-screen {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 30px 25px;
+            margin: 15px;
+            max-width: 580px;
+            width: 92%;
+            z-index: 10;
+            position: relative;
+        }
+
+        .rules-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .rules-header h2 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.5rem;
+            color: var(--accent);
+            letter-spacing: 4px;
+            margin-bottom: 8px;
+        }
+
+        .rules-header .subtitle {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .rules-list {
+            list-style: none;
+            margin-bottom: 25px;
+        }
+
+        .rules-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .rules-list li:last-child {
+            border-bottom: none;
+        }
+
+        .rule-number {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.4rem;
+            color: var(--accent);
+            flex-shrink: 0;
+            min-width: 30px;
+            text-align: center;
+            line-height: 1;
+            margin-top: 2px;
+        }
+
+        .rule-text strong {
+            color: var(--accent);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+        }
+
+        .rule-text {
+            color: var(--text-dim);
+        }
+
+        .rule-highlight {
+            background: rgba(220, 0, 0, 0.15);
+            padding: 2px 8px;
+            border-radius: 3px;
+            color: var(--accent-2);
+            font-weight: 700;
+            border: 1px solid rgba(220, 0, 0, 0.3);
+        }
+
+        .agree-section {
+            text-align: center;
+            margin-top: 10px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .agree-text {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            margin-bottom: 18px;
+            font-style: italic;
+            line-height: 1.6;
+        }
+
+        .agree-btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 1.1rem;
+        }
+
+        /* Start Screen */
+        .start-screen {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 40px 30px;
+            margin: 20px;
+            max-width: 500px;
+            width: 90%;
+            z-index: 10;
+            position: relative;
+            text-align: center;
+        }
+
+        .start-screen h2 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
+            color: var(--accent);
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+        }
+
+        .start-screen p {
+            color: var(--text-dim);
+            margin-bottom: 30px;
+            line-height: 1.8;
+            font-size: 0.95rem;
+        }
+
+        .start-screen p strong {
+            color: var(--text);
+        }
+
+        /* Game Section */
+        .game-section {
+            display: none;
+            width: 100%;
+            max-width: 650px;
+            padding: 20px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            color: var(--text-dim);
+        }
+
+        .progress {
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            background: var(--surface);
+            padding: 10px 18px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .progress span {
+            color: var(--accent);
+        }
+
+        /* Card */
+        .card-container {
+            perspective: 1000px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 50px 35px;
+            min-height: 340px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+            opacity: 0.7;
+        }
+
+        .card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), transparent);
+        }
+
+        .card-number {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.1rem;
+            color: var(--accent);
+            letter-spacing: 2px;
+            opacity: 0.7;
+        }
+
+        .card-icon {
+            font-size: 2.5rem;
+            margin-bottom: 25px;
+            opacity: 0.6;
+            filter: grayscale(0.3);
+        }
+
+        .card-text {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.6;
+            z-index: 1;
+            letter-spacing: 0.3px;
+        }
+
+        .card-action {
+            margin-top: 30px;
+            font-size: 1rem;
+            color: var(--accent);
+            font-weight: 700;
+            z-index: 1;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            width: 100%;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-success {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-success:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            box-shadow: 0 0 20px rgba(220, 0, 0, 0.1);
+        }
+
+        .btn-neutral {
+            background: var(--surface-2);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-neutral:hover {
+            border-color: var(--text);
+            color: var(--text);
+        }
+
+        /* End Screen */
+        .end-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .end-screen h2 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 3rem;
+            color: var(--text);
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        .end-screen h2 span {
+            color: var(--accent);
+            text-shadow: 0 0 30px var(--accent-glow);
+        }
+
+        .end-stats {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 35px;
+            margin: 25px auto;
+            max-width: 400px;
+        }
+
+        .end-stats h3 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
+            color: var(--accent);
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 1rem;
+            color: var(--text-dim);
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            color: var(--text);
+            font-size: 1.2rem;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px solid var(--accent);
+        }
+
+        .stat-row span:last-child {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* Animations */
+        .slide-in {
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .shake {
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .header h1 { font-size: 2.2rem; letter-spacing: 3px; }
+            .card-text { font-size: 1.1rem; }
+            .controls { flex-direction: column; }
+            .btn-huge { width: 100%; }
+            .rules-screen { padding: 25px 18px; }
+            .rules-header h2 { font-size: 2rem; }
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            top: -10px;
+            z-index: 100;
+            animation: confetti-fall linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <!-- Ambient Background -->
+    <div class="ambient"></div>
+    <div class="scanlines"></div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>NEVER HAVE I <span>EVER</span></h1>
+        <p class="flicker">Enter at your own risk.</p>
+    </div>
+
+    <!-- RULES SCREEN -->
+    <div class="rules-screen" id="rulesScreen">
+        <div class="rules-header">
+            <h2>⚠️ THE LAWS</h2>
+            <div class="subtitle">Break them and suffer the consequences.</div>
+        </div>
+
+        <ul class="rules-list">
+            <li>
+                <span class="rule-number">01</span>
+                <span class="rule-text">
+                    <strong>NO REFUSING A DRINK.</strong> If the card applies to you, you drink. Period. No "I'm driving." No "I have work." No "I don't feel like it." You sit down, you play by the blood pact. Refuse and you're out — <span class="rule-highlight">exiled for the night</span>.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">02</span>
+                <span class="rule-text">
+                    <strong>NO LYING. EVER.</strong> If the group catches you in a lie about having done something, you take a <span class="rule-highlight">DOUBLE SHOT</span> as punishment. The group decides. Majority vote. No appeals. No "but I was drunk." You knew.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">03</span>
+                <span class="rule-text">
+                    <strong>THE ACCUSER GAMBLES.</strong> Call someone out as a liar? If the room sides with them, <span class="rule-highlight">YOU drink double</span> for wasting everyone's time. Choose your battles. The group has no mercy for false accusations.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">04</span>
+                <span class="rule-text">
+                    <strong>PHONES ARE FORBIDDEN.</strong> If your phone leaves your pocket or buzzes on the table during the game, <span class="rule-highlight">you drink immediately</span>. No exceptions. Instagram can wait. Your situationship can wait. This is sacred ground.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">05</span>
+                <span class="rule-text">
+                    <strong>OMERTÀ — SILENCE IS LAW.</strong> What happens in this room stays in this room. Screenshot? <span class="rule-highlight">You buy the next round for everyone.</span> Tell someone outside the group? <span class="rule-highlight">You're banned from every future game.</span> Forever.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">06</span>
+                <span class="rule-text">
+                    <strong>NO JUDGMENT.</strong> We've all done shameful shit. That's the point. If you make someone feel bad for admitting something — laughing at them, side-eyeing, making a face — <span class="rule-highlight">YOU drink double</span> and you apologize on your knees. We came here to confess, not to be shamed.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">07</span>
+                <span class="rule-text">
+                    <strong>THE HOST IS GOD.</strong> Whoever holds the phone is judge, jury, and executioner on any dispute not covered by these laws. Argue with the host? <span class="rule-highlight">Triple shot.</span> Accept the ruling or walk out. There is no democracy here.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">08</span>
+                <span class="rule-text">
+                    <strong>NO SKIPPING CARDS.</strong> Every card gets read. Every card gets answered. If it's too spicy for you, that's your problem. <span class="rule-highlight">Drink and deal with it.</span> The game doesn't care about your comfort zone.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">09</span>
+                <span class="rule-text">
+                    <strong>CONFESS OR PERISH.</strong> When the card hits, you have <span class="rule-highlight">5 seconds</span> to admit it or deny it. Hesitate too long and the group votes you as guilty by default. Time pressure exists for a reason. No time to construct a lie.
+                </span>
+            </li>
+            <li>
+                <span class="rule-number">10</span>
+                <span class="rule-text">
+                    <strong>ONCE YOU'RE IN, YOU'RE IN.</strong> No leaving mid-game unless you're physically ill. Try to quit because it's "getting too intense"? <span class="rule-highlight">Finish your drink, then leave in shame.</span> The door locks behind cowards. You agreed to this. Honor it.
+                </span>
+            </li>
+        </ul>
+
+        <div class="agree-section">
+            <p class="agree-text">
+                By clicking below, you bind yourself to all 10 laws. No backing out. No whining. No "I didn't read them."<br>
+                If you can't handle the heat, close this tab and go to bed.<br>
+                <strong style="color: var(--accent);">Last chance to walk away.</strong>
+            </p>
+            <button class="btn btn-warning agree-btn" onclick="agreeToRules()">
+                I ACCEPT THE CONSEQUENCES. ENTER.
+            </button>
+        </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div class="start-screen" id="startScreen">
+        <h2>🍷 YOU'RE IN.</h2>
+        <p>
+            <strong>Pass the phone.</strong> Read the card aloud.<br>
+            If you've done it — <strong>drink up.</strong><br>
+            The laws are watching. The group is watching.<br>
+            <strong>No mercy.</strong>
+        </p>
+        <button class="btn btn-primary btn-huge" onclick="startGame()">
+            BEGIN
+        </button>
+    </div>
+
+    <!-- Game Section -->
+    <div class="game-section" id="gameSection">
+        <div class="game-header">
+            <div class="progress">Card <span id="currentCard">1</span> / <span id="totalCards">31</span></div>
+            <button class="btn btn-danger" onclick="endGame()">EXIT</button>
+        </div>
+
+        <div class="card-container">
+            <div class="card" id="card">
+                <div class="card-number" id="cardNumber">#01</div>
+                <div class="card-icon" id="cardIcon">🔥</div>
+                <div class="card-text" id="cardText">Loading...</div>
+                <div class="card-action" id="cardAction">If you have, drink.</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-neutral btn-huge" onclick="prevCard()">← PREV</button>
+            <button class="btn btn-success btn-huge" onclick="nextCard()">NEXT →</button>
+        </div>
+    </div>
+
+    <!-- End Screen -->
+    <div class="end-screen" id="endScreen">
+        <h2>GAME <span>OVER</span></h2>
+        <div class="end-stats">
+            <h3>THE DAMAGE</h3>
+            <div class="stat-row">
+                <span>Cards Played</span>
+                <span id="finalCards">0</span>
+            </div>
+            <div class="stat-row">
+                <span>Cards Skipped</span>
+                <span id="finalSkipped">0</span>
+            </div>
+            <div class="stat-row">
+                <span>Wildness Rating</span>
+                <span id="wildness">CHILL</span>
+            </div>
+        </div>
+        <button class="btn btn-primary btn-huge" onclick="location.reload()" style="margin-top: 25px;">
+            AGAIN
+        </button>
+    </div>
+
+    <script>
+        // ==================== EDIT YOUR QUESTIONS HERE ====================
+        // Replace each string with your question text.
+        // The game auto-adds "Never have I ever" at the start.
+
+        const questions = [
+            "Never have I ever crushed hard on a straight guy.",
+            "Never have I ever made out with someone at a club or party.",
+            "Never have I ever had a situationship that lasted way too long.",
+            "Never have I ever sent flirty DMs to someone you barely know.",
+            "Never have I ever hooked up with someone from Grindr or Scruff.",
+            "Never have I ever had a one-night stand.",
+            "Never have I ever faked it in bed (moans, orgasm, etc.).",
+            "Never have I ever sent or received nudes in the last month.",
+            "Never have I ever had sex in a car or public bathroom.",
+            "Never have I ever had something with anyone in this room.",
+            "Never have I ever topped or bottomed for the first time with a stranger.",
+            "Never have I ever been caught having sex or almost got caught.",
+            "Never have I ever had sex with someone 10+ years older or younger.",
+            "Never have I ever used toys during sex.",
+            "Never have I ever given or received head in the last 30 days.",
+            "Never have I ever engaged in a threesome.",
+            "Never have I ever fucked in the last 3 weeks.",
+            "Never have I ever had rough/hate sex or angry makeup sex.",
+            "Never have I ever masturbated thinking about someone in this room.",
+            "Never have I ever hooked up with or had sex with someone while I was in a relationship.",
+            "Never have I ever done anal without lube.",
+            "Never have I ever had sex with more than one guy in a 24-hour period.",
+            "Never have I ever recorded or been recorded during sex.",
+            "Never have I ever taken a load on my face or body.",
+            "Never have I ever swallowed after giving head.",
+            "Never have I ever had a group thing (Orgy).",
+            "Never have I ever hooked up at a sex party or darkroom.",
+            "Never have I ever had sex while drunk or high.",
+            "Never have I ever rimmed or been rimmed.",
+            "Never have I ever been fucked by two or more guys in one session."
+        ];
+
+        // Card icons
+        const icons = ['🔥', '😈', '💀', '🌶️', '🍆', '🍑', '⚡', '💣', '🎭', '🥃',
+                       '🍸', '🍷', '🥂', '🍾', '🫦', '💋', '🖤', '⛓️', '🎪', '🦄',
+                       '🌙', '✨', '📱', '📸', '🎥', '🔒', '🗝️', '🚗', '🛁', '🏨', '👀'];
+
+        // ==================== GAME STATE ====================
+        let currentIndex = 0;
+        let shuffledQuestions = [];
+        let skippedCount = 0;
+
+        // ==================== UTILITY ====================
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // ==================== RULES SCREEN ====================
+        function agreeToRules() {
+            document.getElementById('rulesScreen').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'block';
+            document.getElementById('startScreen').classList.add('slide-in');
+        }
+
+        // ==================== GAME LOGIC ====================
+        function startGame() {
+            shuffledQuestions = shuffleArray(questions);
+            currentIndex = 0;
+            skippedCount = 0;
+
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameSection').style.display = 'block';
+            document.getElementById('gameSection').classList.add('slide-in');
+
+            document.getElementById('totalCards').textContent = questions.length;
+
+            renderCard();
+        }
+
+        function renderCard() {
+            const card = document.getElementById('card');
+            const question = shuffledQuestions[currentIndex];
+            const icon = icons[currentIndex % icons.length];
+
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+
+            setTimeout(() => {
+                document.getElementById('cardNumber').textContent = `#${String(currentIndex + 1).padStart(2, '0')}`;
+                document.getElementById('cardIcon').textContent = icon;
+                document.getElementById('cardText').textContent = `Never have I ever ${question}`;
+                document.getElementById('currentCard').textContent = currentIndex + 1;
+
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 300);
+        }
+
+        function nextCard() {
+            if (currentIndex < shuffledQuestions.length - 1) {
+                currentIndex++;
+                renderCard();
+            } else {
+                endGame();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderCard();
+            }
+        }
+
+        // ==================== END GAME ====================
+        function endGame() {
+            document.getElementById('gameSection').style.display = 'none';
+            document.getElementById('endScreen').style.display = 'block';
+            document.getElementById('endScreen').classList.add('slide-in');
+
+            const cardsPlayed = currentIndex + 1;
+            const skipped = skippedCount;
+
+            document.getElementById('finalCards').textContent = cardsPlayed;
+            document.getElementById('finalSkipped').textContent = skipped;
+
+            const completionRate = cardsPlayed / questions.length;
+            let wildness = "CHILL 🧊";
+            if (completionRate >= 0.3) wildness = "WARMING UP 🌡️";
+            if (completionRate >= 0.5) wildness = "SPICY 🌶️";
+            if (completionRate >= 0.7) wildness = "WILD 🔥";
+            if (completionRate >= 0.9) wildness = "UNHINGED 😈";
+            if (completionRate >= 1.0) wildness = "LEGENDARY 🏆";
+
+            document.getElementById('wildness').textContent = wildness;
+
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const colors = ['#dc0000', '#ff1a1a', '#d4d4d4', '#8b0000', '#ff3b00'];
+            for (let i = 0; i < 60; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = (2 + Math.random() * 3) + 's';
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.width = (4 + Math.random() * 8) + 'px';
+                confetti.style.height = confetti.style.width;
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (document.getElementById('gameSection').style.display === 'block') {
+                if (e.key === 'ArrowRight' || e.key === ' ') {
+                    e.preventDefault();
+                    nextCard();
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    prevCard();
+                }
+            } else if (document.getElementById('startScreen').style.display === 'block') {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    startGame();
+                }
+            } else if (document.getElementById('rulesScreen').style.display !== 'none') {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    agreeToRules();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
